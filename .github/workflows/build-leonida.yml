@@ -11,9 +11,16 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
+      - name: Checkout build repo (has patch-host.rs)
+        uses: actions/checkout@v4
+
       - name: Clone latest Mandy source
         shell: bash
         run: git clone --depth 1 https://github.com/ajufeng/mandy-copy.git src
+
+      - name: Apply diagnostic patch
+        shell: bash
+        run: cp patch-host.rs src/d3d12/crates/leonida-gpu/src/pipeline/host.rs
 
       - name: Install Rust 1.98.1
         shell: bash
@@ -38,6 +45,6 @@ jobs:
       - name: Upload leonida.exe
         uses: actions/upload-artifact@v4
         with:
-          name: leonida-latest
+          name: leonida-diag
           path: out/*
           retention-days: 30
