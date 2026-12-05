@@ -1,7 +1,4 @@
-name: Build leonida.exe with mesh-compute
-
-# 在 GitHub 云端 Windows 机器上编译带 Mesh Shader 模拟的 leonida.exe
-# 用法：把本文件放到仓库的 .github/workflows/ 目录，推送后手动 Run workflow
+name: Build leonida.exe (latest Mandy main)
 
 on:
   workflow_dispatch:
@@ -14,40 +11,33 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Clone latest Mandy source
+        shell: bash
+        run: git clone --depth 1 https://github.com/ajufeng/mandy-copy.git src
 
-      - name: Install Rust toolchain
+      - name: Install Rust 1.98.1
+        shell: bash
+        working-directory: src/d3d12
         run: |
-          rustup show active-toolchain || rustup toolchain install 1.98.1
+          rustup toolchain install 1.98.1 --profile minimal
           rustup target add x86_64-pc-windows-msvc
           rustc --version
-          cargo --version
 
-      - name: Cache cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: leonida-cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build leonida (shipped features)
+      - name: Build leonida (diagnostics + mimalloc)
         shell: bash
-        working-directory: d3d12
-        run: cargo build -p leonida --features diagnostics,mimalloc --locked
+        working-directory: src/d3d12
+        run: cargo build --locked --profile diag -p leonida --features diagnostics,mimalloc
 
-      - name: Collect artifacts
+      - name: Collect artifact
         shell: bash
         run: |
           mkdir -p out
-          cp d3d12/target/debug/leonida.exe out/leonida.exe
-          cp d3d12/target/debug/D3D12/D3D12Core.dll out/D3D12Core.dll 2>/dev/null || true
+          cp src/d3d12/target/diag/leonida.exe out/leonida.exe
           ls -lh out
 
       - name: Upload leonida.exe
         uses: actions/upload-artifact@v4
         with:
-          name: leonida-meshcompute
+          name: leonida-latest
           path: out/*
           retention-days: 30
